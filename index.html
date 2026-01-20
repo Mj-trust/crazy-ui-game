@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON TIME ULTIMATE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-purple: #bc13fe;
+            --neon-blue: #00f3ff;
+            --neon-green: #00ff66;
+            --neon-pink: #ff0055;
+            --neon-yellow: #ffea00;
+            --bg-color: #050505;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            background-image: radial-gradient(circle at 50% 50%, #1a0b2e 0%, #000000 100%);
+        }
+
+        /* --- UI: Balance & History --- */
+        .top-bar {
+            position: absolute;
+            top: 20px;
+            width: 90%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .balance-box {
+            font-size: 24px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 25px;
+            border: 2px solid var(--neon-purple);
+            border-radius: 50px;
+            box-shadow: 0 0 15px var(--neon-purple);
+            text-shadow: 0 0 5px white;
+        }
+
+        .history-bar {
+            display: flex;
+            gap: 5px;
+        }
+        .history-item {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        /* --- MAIN GAME --- */
+        .game-wrapper {
+            position: relative;
+            transform: scale(0.85);
+            transition: transform 0.5s;
+        }
+
+        .wheel-container {
+            position: relative;
+            box-shadow: 0 0 50px rgba(188, 19, 254, 0.3);
+            border-radius: 50%;
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0,0,0,0.5);
+        }
+
+        canvas {
+            border-radius: 50%;
+            display: block;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; height: 0; 
+            border-left: 25px solid transparent;
+            border-right: 25px solid transparent;
+            border-top: 50px solid var(--neon-pink);
+            z-index: 10;
+            filter: drop-shadow(0 0 15px var(--neon-pink));
+        }
+
+        /* --- BETTING GRID --- */
+        .betting-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr) repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            z-index: 20;
+        }
+
+        .bet-btn {
+            position: relative;
+            width: 70px;
+            height: 60px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            font-weight: bold;
+            font-size: 18px;
+            overflow: hidden;
+        }
+
+        .bet-btn:hover { transform: translateY(-5px); box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+        .bet-btn:active { transform: scale(0.95); }
+
+        /* Числа */
+        .btn-1 { background: rgba(106, 13, 173, 0.3); border-color: #6A0DAD; color: white; }
+        .btn-2 { background: rgba(255, 234, 0, 0.3); border-color: #ffea00; color: #ffea00; }
+        .btn-5 { background: rgba(255, 0, 255, 0.3); border-color: #FF00FF; color: #FF00FF; }
+        .btn-10 { background: rgba(188, 19, 254, 0.3); border-color: #bc13fe; color: #bc13fe; }
+        
+        /* Бонусы */
+        .btn-cf { background: rgba(255,0,0,0.2); border-color: red; color: white; font-size: 12px; }
+        .btn-ch { background: rgba(0,255,0,0.2); border-color: lime; color: white; font-size: 12px; }
+        .btn-p { background: rgba(255,0,255,0.2); border-color: magenta; color: white; font-size: 12px; }
+        .btn-ct { background: linear-gradient(45deg, #f00, #ff0); border: 2px solid gold; color: white; font-size: 10px; text-shadow: 0 0 2px black;}
+
+        .my-bet-chip {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: white;
+            color: black;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 5px black;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 20px;
+        }
+
+        #spinBtn {
+            padding: 15px 50px;
+            font-size: 20px;
+            font-family: inherit;
+            background: linear-gradient(90deg, var(--neon-pink), var(--neon-purple));
+            border: none;
+            color: white;
+            font-weight: 900;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 20px var(--neon-purple);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        #spinBtn:disabled { filter: grayscale(1); cursor: not-allowed; }
+
+        /* --- MODALS (BONUS GAMES) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-title { font-size: 60px; margin-bottom: 20px; animation: pulsate 1s infinite; }
+        .modal-content { text-align: center; }
+        
+        /* Coin Flip */
+        .coin {
+            width: 150px; height: 150px;
+            border-radius: 50%;
+            border: 10px solid white;
+            display: flex; 
+            align-items: center; justify-content: center;
+            font-size: 40px; font-weight: bold;
+            transition: transform 3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: #111;
+            box-shadow: 0 0 50px white;
+        }
+        .coin.red { border-color: #ff0055; color: #ff0055; box-shadow: 0 0 50px #ff0055; }
+        .coin.blue { border-color: #00f3ff; color: #00f3ff; box-shadow: 0 0 50px #00f3ff; }
+
+        /* Result Message */
+        #resultMessage {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: rgba(0,0,0,0.8);
+            border: 3px solid var(--neon-green);
+            padding: 30px 60px;
+            border-radius: 20px;
+            font-size: 40px;
+            color: var(--neon-green);
+            z-index: 200;
+            text-align: center;
+            box-shadow: 0 0 100px var(--neon-green);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+        }
+
+        @keyframes pulsate { 0% { opacity: 0.8; transform: scale(1); } 100% { opacity: 1; transform: scale(1.1); } }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <div class="balance-box">BALANCE: <span id="balance">5000</span></div>
+        <div class="history-bar" id="historyBar">
+            </div>
+    </div>
+
+    <div class="game-wrapper">
+        <div class="wheel-container">
+            <div class="pointer"></div>
+            <canvas id="wheelCanvas" width="500" height="500"></canvas>
+        </div>
+    </div>
+
+    <div class="betting-grid">
+        <div class="bet-btn btn-1" onclick="placeBet('1')">1<div class="my-bet-chip" id="chip-1">0</div></div>
+        <div class="bet-btn btn-2" onclick="placeBet('2')">2<div class="my-bet-chip" id="chip-2">0</div></div>
+        <div class="bet-btn btn-5" onclick="placeBet('5')">5<div class="my-bet-chip" id="chip-5">0</div></div>
+        <div class="bet-btn btn-10" onclick="placeBet('10')">10<div class="my-bet-chip" id="chip-10">0</div></div>
+        
+        <div class="bet-btn btn-cf" onclick="placeBet('CF')">COIN<br>FLIP<div class="my-bet-chip" id="chip-CF">0</div></div>
+        <div class="bet-btn btn-p" onclick="placeBet('P')">PACHINKO<div class="my-bet-chip" id="chip-P">0</div></div>
+        <div class="bet-btn btn-ch" onclick="placeBet('CH')">CASH<br>HUNT<div class="my-bet-chip" id="chip-CH">0</div></div>
+        <div class="bet-btn btn-ct" onclick="placeBet('CT')">CRAZY<br>TIME<div class="my-bet-chip" id="chip-CT">0</div></div>
+    </div>
+
+    <div class="controls">
+        <button id="spinBtn">SPIN</button>
+    </div>
+
+    <div id="resultMessage">WIN!</div>
+
+    <div id="bonusOverlay" class="modal-overlay">
+        <h1 id="bonusTitle" class="modal-title">BONUS</h1>
+        <div id="bonusContent" class="modal-content"></div>
+    </div>
+
+    <audio id="spinSound" src="https://assets.mixkit.co/sfx/preview/mixkit-mechanical-fan-spinning-2661.mp3"></audio>
+
+    <script>
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const spinSound = document.getElementById('spinSound');
+        const balanceEl = document.getElementById('balance');
+        const historyEl = document.getElementById('historyBar');
+        const resultMsg = document.getElementById('resultMessage');
+        const bonusOverlay = document.getElementById('bonusOverlay');
+        const bonusTitle = document.getElementById('bonusTitle');
+        const bonusContent = document.getElementById('bonusContent');
+
+        // Настройки
+        let balance = 5000;
+        let betAmount = 50; // Размер ставки за клик
+        let currentBets = {};
+        const betTypes = ['1', '2', '5', '10', 'CF', 'CH', 'P', 'CT'];
+        betTypes.forEach(t => currentBets[t] = 0);
+
+        // Сегменты колеса (54 сегмента как в оригинале Crazy Time)
+        // 1 (21 шт), 2 (13 шт), 5 (7 шт), 10 (4 шт), CF (4 шт), P (2 шт), CH (2 шт), CT (1 шт)
+        const rawSegments = [
+            {t:'1', c:'#6A0DAD'}, {t:'5', c:'#FF00FF'}, {t:'1', c:'#6A0DAD'}, {t:'2', c:'#ffea00'},
+            {t:'1', c:'#6A0DAD'}, {t:'CF', c:'#0000FF'}, {t:'1', c:'#6A0DAD'}, {t:'2', c:'#ffea00'},
+            {t:'1', c:'#6A0DAD'}, {t:'CH', c:'#00FF00'}, {t:'1', c:'#6A0DAD'}, {t:'2', c:'#ffea00'},
+            {t:'1', c:'#6A0DAD'}, {t:'5', c:'#FF00FF'}, {t:'1', c:'#6A0DAD'}, {t:'2', c:'#ffea00'},
+            {t:'1', c:'#6A0DAD'}, {t:'P', c:'#FF0055'}, {t:'1', c:'#6A0DAD'}, {t:'2', c:'#ffea00'},
+            {t:'1', c:'#6A0DAD'}, {t:'5', c:'#FF00FF'}, {t:'1', c:'#6A0DAD'}, {t:'2', c:'#ffea00'},
+            {t:'1', c:'#6A0DAD'}, {t:'CF', c:'#0000FF'}, {t:'1', c:'#6A0DAD'}, {t:'2', c:'#ffea00'},
+            {t:'1', c:'#6A0DAD'}, {t:'10', c:'#bc13fe'}, {t:'1', c:'#6A0DAD'}, {t:'5', c:'#FF00FF'},
+            {t:'1', c:'#6A0DAD'}, {t:'CF', c:'#0000FF'}, {t:'1', c:'#6A0DAD'}, {t:'2', c:'#ffea00'},
+            {t:'1', c:'#6A0DAD'}, {t:'CT', c:'#FF0000'}, {t:'1', c:'#6A0DAD'}, {t:'2', c:'#ffea00'},
+            {t:'1', c:'#6A0DAD'}, {t:'5', c:'#FF00FF'}, {t:'1', c:'#6A0DAD'}, {t:'2', c:'#ffea00'},
+            {t:'1', c:'#6A0DAD'}, {t:'P', c:'#FF0055'}, {t:'1', c:'#6A0DAD'}, {t:'2', c:'#ffea00'},
+            {t:'1', c:'#6A0DAD'}, {t:'CH', c:'#00FF00'}, {t:'1', c:'#6A0DAD'}, {t:'10', c:'#bc13fe'},
+            {t:'1', c:'#6A0DAD'}, {t:'5', c:'#FF00FF'},
+        ];
+
+        const segmentAngle = (2 * Math.PI) / rawSegments.length;
+        let currentAngle = 0;
+        let isSpinning = false;
+        let chosenSegment = null;
+
+        // --- DRAWING ---
+        function drawWheel() {
+            ctx.clearRect(0, 0, 500, 500);
+            ctx.save();
+            ctx.translate(250, 250);
+            ctx.rotate(currentAngle);
+
+            for (let i = 0; i < rawSegments.length; i++) {
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, 250, i * segmentAngle, (i + 1) * segmentAngle);
+                ctx.fillStyle = rawSegments[i].c;
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.save();
+                ctx.rotate(i * segmentAngle + segmentAngle / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "white";
+                ctx.font = "bold 16px Arial";
+                ctx.fillText(rawSegments[i].t, 230, 5);
+                ctx.restore();
+            }
+            ctx.restore();
+            
+            // Center
+            ctx.beginPath();
+            ctx.arc(250, 250, 20, 0, Math.PI * 2);
+            ctx.fillStyle = "#111";
+            ctx.fill();
+        }
+
+        // --- BETTING ---
+        function placeBet(type) {
+            if (isSpinning) return;
+            if (balance >= betAmount) {
+                balance -= betAmount;
+                currentBets[type] += betAmount;
+                updateUI();
+            }
+        }
+
+        function updateUI() {
+            balanceEl.innerText = balance;
+            betTypes.forEach(t => {
+                const chip = document.getElementById(`chip-${t}`);
+                if (currentBets[t] > 0) {
+                    chip.style.opacity = 1;
+                    chip.innerText = currentBets[t];
+                } else {
+                    chip.style.opacity = 0;
+                }
+            });
+        }
+
+        // --- GAME LOGIC ---
+        spinBtn.onclick = () => {
+            // Проверка ставки
+            let totalBet = Object.values(currentBets).reduce((a,b)=>a+b, 0);
+            if (totalBet === 0) {
+                showResult("MAKE A BET!", "#fff");
+                return;
+            }
+
+            isSpinning = true;
+            spinBtn.disabled = true;
+            spinSound.play();
+
+            // Выбираем победителя заранее
+            let randomIndex = Math.floor(Math.random() * rawSegments.length);
+            chosenSegment = rawSegments[randomIndex];
+            
+            // Расчет угла остановки
+            let stopAngle = randomIndex * segmentAngle + segmentAngle/2; // центр сектора
+            // Нам нужно чтобы этот угол оказался наверху (на -PI/2 или 3PI/2)
+            // Угол колеса 0 - это 3 часа. Поворот по часовой.
+            // Стрелка сверху.
+            // Target = FullSpins - stopAngle - PI/2
+            let fullSpins = (Math.PI * 2) * (5 + Math.random() * 3);
+            let targetRotation = fullSpins - stopAngle - (Math.PI / 2);
+
+            let start = null;
+            let duration = 5000;
+
+            function animate(time) {
+                if (!start) start = time;
+                let progress = (time - start) / duration;
+                if (progress > 1) progress = 1;
+                
+                let ease = 1 - Math.pow(1 - progress, 4); // easeOutQuart
+                currentAngle = targetRotation * ease;
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                    currentAngle = currentAngle % (Math.PI * 2);
+                    spinSound.pause();
+                    spinSound.currentTime = 0;
+                    handleResult(chosenSegment);
+                }
+            }
+            requestAnimationFrame(animate);
+        };
+
+        function handleResult(seg) {
+            // Добавляем в историю
+            const histItem = document.createElement('div');
+            histItem.className = 'history-item';
+            histItem.innerText = seg.t;
+            histItem.style.backgroundColor = seg.c;
+            histItem.style.color = (seg.t === '2' || seg.t === 'CH') ? 'black' : 'white';
+            historyEl.prepend(histItem);
+            if(historyEl.children.length > 10) historyEl.removeChild(historyEl.lastChild);
+
+            const myBet = currentBets[seg.t];
+            
+            // Если это число
+            if (['1', '2', '5', '10'].includes(seg.t)) {
+                if (myBet > 0) {
+                    let mult = parseInt(seg.t);
+                    let win = myBet + (myBet * mult);
+                    balance += win;
+                    showResult(`WIN: ${win}`, "#00ff66");
+                } else {
+                    showResult(`RESULT: ${seg.t}`, "#fff");
+                }
+                resetBets();
+            } 
+            // Если это бонус
+            else {
+                if (myBet > 0) {
+                    startBonusGame(seg.t, myBet);
+                } else {
+                    showResult(`${seg.t} ROUND`, seg.c);
+                    resetBets();
+                }
+            }
+        }
+
+        function resetBets() {
+            betTypes.forEach(t => currentBets[t] = 0);
+            updateUI();
+        }
+
+        function showResult(text, color) {
+            resultMsg.innerText = text;
+            resultMsg.style.borderColor = color;
+            resultMsg.style.color = color;
+            resultMsg.style.boxShadow = `0 0 50px ${color}`;
+            resultMsg.style.transform = "translate(-50%, -50%) scale(1)";
+            setTimeout(() => {
+                resultMsg.style.transform = "translate(-50%, -50%) scale(0)";
+            }, 3000);
+        }
+
+        // --- BONUS GAMES ---
+        function startBonusGame(type, bet) {
+            bonusOverlay.style.display = 'flex';
+            bonusContent.innerHTML = '';
+            
+            if (type === 'CF') playCoinFlip(bet);
+            if (type === 'P') playPachinko(bet);
+            if (type === 'CH') playCashHunt(bet);
+            if (type === 'CT') playCrazyTime(bet);
+        }
+
+        function endBonus(winAmount) {
+            setTimeout(() => {
+                bonusOverlay.style.display = 'none';
+                balance += winAmount;
+                showResult(`TOTAL WIN: ${winAmount}`, "#gold");
+                resetBets();
+                updateUI();
+            }, 3000);
+        }
+
+        // 1. COIN FLIP
+        function playCoinFlip(bet) {
+            bonusTitle.innerText = "COIN FLIP";
+            bonusTitle.style.color = "#0000FF";
+            
+            let redMult = Math.floor(Math.random() * 20) + 5; // 5x - 25x
+            let blueMult = Math.floor(Math.random() * 20) + 5;
+            
+            bonusContent.innerHTML = `
+                <div style="font-size: 20px; margin-bottom: 20px;">
+                    <span style="color:#ff0055">RED: x${redMult}</span> | 
+                    <span style="color:#00f3ff">BLUE: x${blueMult}</span>
+                </div>
+                <div class="coin" id="gameCoin">?</div>
+            `;
+            
+            setTimeout(() => {
+                let isRed = Math.random() > 0.5;
+                const coin = document.getElementById('gameCoin');
+                coin.style.transform = "rotateY(1440deg)"; // Spin animation
+                
+                setTimeout(() => {
+                    if (isRed) {
+                        coin.className = "coin red";
+                        coin.innerText = `x${redMult}`;
+                        endBonus(bet * redMult);
+                    } else {
+                        coin.className = "coin blue";
+                        coin.innerText = `x${blueMult}`;
+                        endBonus(bet * blueMult);
+                    }
+                }, 1000);
+            }, 1000);
+        }
+
+        // 2. PACHINKO (Simplified)
+        function playPachinko(bet) {
+            bonusTitle.innerText = "PACHINKO";
+            bonusTitle.style.color = "#FF0055";
+            let mult = [10, 20, 50, 100, 200][Math.floor(Math.random()*5)];
+            
+            bonusContent.innerHTML = `<h3>Puck is dropping...</h3>`;
+            setTimeout(() => {
+                bonusContent.innerHTML = `<h1 style="font-size: 80px; color: #FF0055">x${mult}</h1>`;
+                endBonus(bet * mult);
+            }, 2000);
+        }
+
+        // 3. CASH HUNT (Simplified)
+        function playCashHunt(bet) {
+            bonusTitle.innerText = "CASH HUNT";
+            bonusTitle.style.color = "#00FF00";
+            let mult = Math.floor(Math.random() * 50) + 10;
+            
+            bonusContent.innerHTML = `<h3>SHOOT THE TARGET!</h3>`;
+            // В реальности тут сетка, но мы сделаем авто-выбор для простоты кода
+            setTimeout(() => {
+                bonusContent.innerHTML = `<h1 style="font-size: 80px; color: #00FF00">x${mult}</h1>`;
+                endBonus(bet * mult);
+            }, 2000);
+        }
+
+        // 4. CRAZY TIME (Simplified)
+        function playCrazyTime(bet) {
+            bonusTitle.innerText = "CRAZY TIME";
+            bonusTitle.style.color = "gold";
+            let mult = [50, 100, 200, 500][Math.floor(Math.random()*4)]; // Big wins
+            
+            bonusContent.innerHTML = `<h3>BIG WHEEL SPINNING...</h3>`;
+            setTimeout(() => {
+                bonusContent.innerHTML = `<h1 style="font-size: 100px; color: gold; text-shadow: 0 0 20px red">x${mult}</h1>`;
+                endBonus(bet * mult);
+            }, 2500);
+        }
+
+        drawWheel();
+        updateUI();
+
+    </script>
+</body>
+</html>
